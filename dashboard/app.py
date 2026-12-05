@@ -257,6 +257,8 @@ def render_heatmap(df: pd.DataFrame) -> None:
 # --------------------------------------------------------------------------- live play
 def _start_match() -> None:
     """Launch the phone match runner in the background; its output goes to logs/launcher.log."""
+    if not data.controls_enabled():  # defence in depth: the button is hidden in read-only mode too
+        return
     (ROOT / "logs").mkdir(exist_ok=True)
     # The child inherits the file descriptor, so the parent can close its handle right away.
     with open(ROOT / "logs" / "launcher.log", "a") as log:
@@ -269,11 +271,8 @@ def _start_match() -> None:
         )
 
 
-@st.fragment(run_every=LIVE_REFRESH_S)
-def render_live_view() -> None:
-    """Render live phone status, controls, placement map, and decision log."""
-    st.header("Live phone view")
-    names = card_names()
+def _render_phone_controls() -> None:
+    """Start/Stop buttons and the launcher status line (only when controls are enabled)."""
     b1, b2, b3 = st.columns([1, 1, 4])
     if b1.button("Start match", type="primary", help="Opens Clash Royale and starts a Training Camp match"):
         _start_match()
@@ -287,6 +286,20 @@ def render_live_view() -> None:
         {"error": b3.error, "in_battle": b3.success}.get(status["state"], b3.info)(line)
     else:
         b3.caption("Start match only opens Training Camp. It never presses Battle once multiplayer is unlocked.")
+
+
+@st.fragment(run_every=LIVE_REFRESH_S)
+def render_live_view() -> None:
+    """Render live phone status, controls, placement map, and decision log."""
+    st.header("Live phone view")
+    names = card_names()
+    if not data.controls_enabled():
+        st.caption(
+            "Read-only view: phone controls are off. On the laptop connected to the phone, start the "
+            f"dashboard with `{data.CONTROLS_ENV}=1` to show the Start match and Stop agent buttons."
+        )
+    else:
+        _render_phone_controls()
 
     state = data.read_json(data.LIVE_STATE)
     if not state or not data.LIVE_FRAME.exists():

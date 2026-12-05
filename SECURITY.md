@@ -17,6 +17,7 @@ external AI APIs. The risks that do exist, and how each one is handled:
 | Vulnerable dependencies | Exact version pins; `pip-audit` runs in CI on every push and Dependabot opens update PRs weekly | `requirements*.txt`, `.github/workflows/ci.yml`, `.github/dependabot.yml` | CI |
 | Unsafe code patterns | `ruff` runs with the bandit (`S`) rule set; the only suppressed rules are documented in `pyproject.toml` (fixed subprocess commands for `adb`/`node`, `random` used for game seeds) | `pyproject.toml` | CI |
 | Local services reachable from the network | The phone video stream binds to `127.0.0.1` only. The dashboard also binds to `127.0.0.1` only (Streamlit's own default is every interface), runs headless and sends no usage statistics, set in the repository's Streamlit config, which `streamlit run` reads when started from the repository root | `live/play.py` (`Streamer`), `.streamlit/config.toml` | `tests/test_security.py` |
+| A hosted dashboard starting processes | The Start match / Stop agent controls are opt-in: they render only when `CR_DASHBOARD_CONTROLS=1` is set on the laptop driving the phone, and `_start_match` re-checks the switch before launching anything. The public Streamlit Cloud copy is therefore read-only | `dashboard/data.py` (`controls_enabled`), `dashboard/app.py` | `tests/test_dashboard.py` (`test_public_dashboard_is_read_only`, `test_phone_controls_are_opt_in`) |
 
 ## Game terms of service
 

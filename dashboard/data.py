@@ -7,7 +7,9 @@ these files while the dashboard is open.
 from __future__ import annotations
 
 import json
+import os
 import time
+from collections.abc import Mapping
 from pathlib import Path
 from typing import Any
 from urllib.parse import urlparse
@@ -32,6 +34,8 @@ COLS, ROWS, TILES = 18, 32, 576
 LIVE_STALE_S = 3.0  # a live state older than this is shown as "feed stopped"
 LIVE_LOG_WINDOW = 2000  # most recent live decisions the dashboard summarises
 LOCAL_HOSTS = frozenset({"127.0.0.1", "localhost"})
+CONTROLS_ENV = "CR_DASHBOARD_CONTROLS"  # set to 1 on the laptop that drives the phone
+TRUTHY = frozenset({"1", "true", "yes", "on"})
 
 PHASE_LABEL = {"bc": "Imitation (BC)", "ppo-bot": "PPO vs bot", "ppo-selfplay": "PPO self-play"}
 # Categorical colours checked for >= 3:1 contrast on white and on Streamlit's dark background;
@@ -151,6 +155,16 @@ def final_results() -> pd.DataFrame:
             }
         )
     return pd.DataFrame(rows)
+
+
+def controls_enabled(env: Mapping[str, str] | None = None) -> bool:
+    """Whether the phone controls (Start match, Stop agent) are shown.
+
+    They start processes on the host, so they are opt-in: off unless CR_DASHBOARD_CONTROLS is set to
+    1/true/yes/on. A public deployment of the dashboard is therefore read-only by default.
+    """
+    value = (os.environ if env is None else env).get(CONTROLS_ENV, "")
+    return value.strip().lower() in TRUTHY
 
 
 def safe_stream_url(url: Any) -> str | None:
